@@ -418,38 +418,6 @@ namespace Microsoft.TemplateEngine.Edge.UnitTests
             sources.Select(source => source.Name).Should().BeEquivalentTo("template-feed", "other-feed");
         }
 
-        [Fact]
-        public void LoadNuGetSources_AdditionalSourceSpecified_AllowsAdditionalSourceAndFiltersConfiguredSources()
-        {
-            IEngineEnvironmentSettings engineEnvironmentSettings = _environmentSettingsHelper.CreateEnvironment(virtualize: true);
-            NuGetApiPackageManager packageManager = new NuGetApiPackageManager(engineEnvironmentSettings);
-            ISettings settings = CreateSettingsWithPackageSourceMapping();
-
-            IEnumerable<PackageSource> sources = packageManager.LoadNuGetSources(
-                "Contoso.Templates",
-                new[] { "https://additional.test/v3/index.json" },
-                settings);
-
-            sources.Should().ContainSingle()
-                .Which.Source.Should().Be("https://additional.test/v3/index.json");
-        }
-
-        [Fact]
-        public void LoadNuGetSources_ConfiguredAdditionalSource_DoesNotBypassPackageSourceMapping()
-        {
-            IEngineEnvironmentSettings engineEnvironmentSettings = _environmentSettingsHelper.CreateEnvironment(virtualize: true);
-            NuGetApiPackageManager packageManager = new NuGetApiPackageManager(engineEnvironmentSettings);
-            ISettings settings = CreateSettingsWithPackageSourceMapping();
-
-            IEnumerable<PackageSource> sources = packageManager.LoadNuGetSources(
-                "Exact.Templates",
-                new[] { "https://templates.test/v3/index.json" },
-                settings);
-
-            sources.Should().ContainSingle()
-                .Which.Name.Should().Be("other-feed");
-        }
-
         [Theory]
         [InlineData("https://additional.test/v3/index.json")]
         [InlineData("https://templates.test/v3/index.json")]
