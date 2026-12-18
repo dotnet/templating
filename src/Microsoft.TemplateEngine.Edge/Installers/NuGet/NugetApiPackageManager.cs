@@ -115,11 +115,11 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
                 throw new DownloadException(packageMetadata.Identity.Id, packageMetadata.Identity.Version.ToNormalizedString(), new[] { source.Source });
             }
 
-            string temporaryFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tmp");
+            string temporaryFilePath = filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 bool downloadSucceeded;
-                using (Stream packageStream = new FileStream(temporaryFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (Stream packageStream = _environmentSettings.Host.FileSystem.CreateFile(temporaryFilePath))
                 {
                     downloadSucceeded = await resource.CopyNupkgToStreamAsync(
                         packageMetadata.Identity.Id,
@@ -135,7 +135,7 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
                     _nugetLogger.LogWarning(
                         string.Format(
                             LocalizableStrings.NuGetApiPackageManager_Warning_FailedToDownload,
-                            $"{packageMetadata.Identity.Id}::{packageMetadata.Identity.Version}",
+                            $"{packageMetadata.Identity.Id}@{packageMetadata.Identity.Version}",
                             source.Source));
                     throw new DownloadException(packageMetadata.Identity.Id, packageMetadata.Identity.Version.ToNormalizedString(), new[] { source.Source });
                 }
@@ -158,14 +158,14 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
                 _nugetLogger.LogWarning(
                     string.Format(
                         LocalizableStrings.NuGetApiPackageManager_Warning_FailedToDownload,
-                        $"{packageMetadata.Identity.Id}::{packageMetadata.Identity.Version}",
+                        $"{packageMetadata.Identity.Id}@{packageMetadata.Identity.Version}",
                         source.Source));
                 _nugetLogger.LogDebug($"Details: {e}.");
                 throw new DownloadException(packageMetadata.Identity.Id, packageMetadata.Identity.Version.ToNormalizedString(), new[] { source.Source }, e);
             }
             finally
             {
-                TryDeleteTemporaryFile(temporaryFilePath);
+                TryDeleteFile(temporaryFilePath);
             }
 
             async Task VerifyPackageAsync(string packagePath, CancellationToken cancellationToken)
@@ -176,7 +176,21 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
                 }
 
                 ISettings settings = NuGetSettings.LoadDefaultSettings(Directory.GetCurrentDirectory());
-                await _packageVerifier.VerifyAsync(packagePath, repository, settings, _nugetLogger, cancellationToken).ConfigureAwait(false);
+                string verificationFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".nupkg");
+                try
+                {
+                    using (Stream packageStream = _environmentSettings.Host.FileSystem.OpenRead(packagePath))
+                    using (Stream verificationFile = new FileStream(verificationFilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    {
+                        await packageStream.CopyToAsync(verificationFile, 81920, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    await _packageVerifier.VerifyAsync(verificationFilePath, repository, settings, _nugetLogger, cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    TryDeletePhysicalFile(verificationFilePath);
+                }
             }
 
             void TryCopyFile(string sourceFilePath, string destinationFilePath)
@@ -208,7 +222,7 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
                 }
             }
 
-            void TryDeleteTemporaryFile(string filePath)
+            void TryDeletePhysicalFile(string filePath)
             {
                 try
                 {
@@ -462,13 +476,13 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
                     string.Equals(package.Identity.Id, packageIdentifier, StringComparison.OrdinalIgnoreCase) && package.Identity.Version == packageVersion);
                 if (matchedVersion != null)
                 {
-                    _nugetLogger.LogDebug($"{packageIdentifier}::{packageVersion} was found in {foundSource.Source}.");
+                    _nugetLogger.LogDebug($"{packageIdentifier}@{packageVersion} was found in {foundSource.Source}.");
                     linkedCts.Cancel();
                     return (foundSource, matchedVersion);
                 }
                 else
                 {
-                    _nugetLogger.LogDebug($"{packageIdentifier}::{packageVersion} is not found in NuGet feed {foundSource.Source}.");
+                    _nugetLogger.LogDebug($"{packageIdentifier}@{packageVersion} is not found in NuGet feed {foundSource.Source}.");
                 }
             }
             if (!atLeastOneSourceValid)
@@ -478,7 +492,7 @@ namespace Microsoft.TemplateEngine.Edge.Installers.NuGet
             _nugetLogger.LogWarning(
                 string.Format(
                     LocalizableStrings.NuGetApiPackageManager_Warning_PackageNotFound,
-                    $"{packageIdentifier}::{packageVersion}",
+                    $"{packageIdentifier}@{packageVersion}",
                     string.Join(", ", sources.Select(source => source.Source))));
             throw new PackageNotFoundException(packageIdentifier, packageVersion, sources.Select(source => source.Source));
         }
