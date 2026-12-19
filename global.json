@@ -13,6 +13,6 @@
     "dotnet": "10.0.405"
   },
   "msbuild-sdks": {
-    "Microsoft.DotNet.Arcade.Sdk": "10.0.0-beta.26617.118"
+    "Microsoft.DotNet.Arcade.Sdk": "10.0.0-beta.26618.125"
   }
 }
