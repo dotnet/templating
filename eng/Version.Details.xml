@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Dependencies>
-  <Source Uri="https://github.com/dotnet/dotnet" Mapping="templating" Sha="43b5a3adf8c474bf4e2b54b14cf48ba13dde727a" BarId="346777" />
+  <Source Uri="https://github.com/dotnet/dotnet" Mapping="templating" Sha="391b32cd95fea270a52afe074d93f5840ac2e102" BarId="347087" />
   <ProductDependencies>
     <Dependency Name="System.CommandLine" Version="2.0.16">
       <Uri>https://dev.azure.com/dnceng/internal/_git/dotnet-dotnet</Uri>
@@ -8,9 +8,9 @@
     </Dependency>
   </ProductDependencies>
   <ToolsetDependencies>
-    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="10.0.0-beta.26621.117">
+    <Dependency Name="Microsoft.DotNet.Arcade.Sdk" Version="10.0.0-beta.26626.112">
       <Uri>https://github.com/dotnet/dotnet</Uri>
-      <Sha>43b5a3adf8c474bf4e2b54b14cf48ba13dde727a</Sha>
+      <Sha>391b32cd95fea270a52afe074d93f5840ac2e102</Sha>
     </Dependency>
     <!-- Dependencies required for source build. We'll still update manually -->
     <Dependency Name="System.Formats.Asn1" Version="10.0.11">
